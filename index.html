@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tile Memory — 2D Puzzle Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <main class="app">
+    <header class="header">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">🧩</span>
+        <div>
+          <h1>Tile Memory</h1>
+          <p class="subtitle">Flip cards and match all pairs</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <label class="sr-only" for="difficulty">Difficulty</label>
+        <select id="difficulty" class="select" aria-label="Select difficulty">
+          <option value="easy">Easy (4×3)</option>
+          <option value="medium" selected>Medium (4×4)</option>
+          <option value="hard">Hard (6×4)</option>
+        </select>
+
+        <button id="sound-toggle" class="btn btn-icon" type="button" aria-pressed="true" title="Toggle sound">
+          🔊
+        </button>
+
+        <button id="restart-btn" class="btn btn-primary" type="button">
+          New Game
+        </button>
+      </div>
+    </header>
+
+    <section class="stats" aria-label="Game statistics">
+      <div class="stat-card">
+        <span class="stat-label">Moves</span>
+        <span id="moves" class="stat-value">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Time</span>
+        <span id="timer" class="stat-value">00:00</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Pairs</span>
+        <span id="pairs" class="stat-value">0 / 8</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Best</span>
+        <span id="best" class="stat-value">—</span>
+      </div>
+    </section>
+
+    <section class="board-wrapper" aria-label="Memory game board">
+      <div id="board" class="board grid-medium" role="grid"></div>
+    </section>
+
+    <footer class="footer">
+      <p>Tip: Click a tile or press <kbd>Enter</kbd> / <kbd>Space</kbd> when focused to flip it.</p>
+    </footer>
+  </main>
+
+  <div id="win-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="win-title">
+    <div class="modal-card">
+      <div class="modal-emoji" aria-hidden="true">🎉</div>
+      <h2 id="win-title">You Matched Them All!</h2>
+      <p id="win-message" class="modal-subtitle">Great memory!</p>
+
+      <div class="modal-stats">
+        <div>
+          <span class="stat-label">Moves</span>
+          <strong id="final-moves">0</strong>
+        </div>
+        <div>
+          <span class="stat-label">Time</span>
+          <strong id="final-time">00:00</strong>
+        </div>
+        <div>
+          <span class="stat-label">Rating</span>
+          <strong id="final-rating">★★★</strong>
+        </div>
+      </div>
+
+      <button id="play-again-btn" class="btn btn-primary btn-lg" type="button">
+        Play Again
+      </button>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
