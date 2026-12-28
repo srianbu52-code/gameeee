@@ -1,7 +1,7 @@
 (() => {
-  const SYMBOLS = [
-    "🚀", "🎧", "🌟", "🎮", "🔥", "💎",
-    "🦊", "🍀", "⚡", "🎯", "🎨", "🪐"
+  const RELICS = [
+    "🗡️", "🛡️", "🧪", "💎", "👑", "🗝️",
+    "🔮", "📜", "🕯️", "💀", "🧭", "🐉"
   ];
 
   const DIFFICULTIES = {
@@ -11,6 +11,11 @@
   };
 
   const boardEl = document.getElementById("board");
+  const startOverlay = document.getElementById("start-overlay");
+  const startBtn = document.getElementById("start-btn");
+  const playerCard = document.getElementById("player-card");
+  const playerStatusEl = document.getElementById("player-status");
+  const hpFillEl = document.getElementById("hp-fill");
   const movesEl = document.getElementById("moves");
   const timerEl = document.getElementById("timer");
   const pairsEl = document.getElementById("pairs");
@@ -36,9 +41,11 @@
   let secondsElapsed = 0;
   let timerId = null;
   let gameStarted = false;
+  let isUnlocked = false;
   let soundEnabled = true;
   let audioCtx = null;
   let confettiFrameId = null;
+  let statusTimeout = null;
 
   function ensureAudio() {
     if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
@@ -69,7 +76,7 @@
   }
 
   function soundFlip() {
-    playTone(520, 0.06, "triangle", 0.06);
+    playTone(440, 0.06, "triangle", 0.06);
   }
 
   function soundMatch() {
@@ -79,15 +86,36 @@
   }
 
   function soundMismatch() {
-    playTone(260, 0.12, "sawtooth", 0.04, 0);
-    playTone(200, 0.16, "sawtooth", 0.04, 0.09);
+    playTone(220, 0.12, "sawtooth", 0.04, 0);
+    playTone(175, 0.16, "sawtooth", 0.04, 0.09);
   }
 
   function soundWin() {
     const notes = [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((note, i) => {
-      playTone(note, 0.22, "triangle", 0.09, i * 0.09);
+      playTone(note, 0.24, "triangle", 0.09, i * 0.09);
     });
+  }
+
+  function setPlayerMood(mood, label) {
+    playerCard.classList.remove("happy", "hurt");
+    playerStatusEl.textContent = label;
+    if (statusTimeout) clearTimeout(statusTimeout);
+
+    if (mood === "happy" || mood === "hurt") {
+      // Force reflow so animation replays cleanly
+      void playerCard.offsetWidth;
+      playerCard.classList.add(mood);
+      statusTimeout = setTimeout(() => {
+        playerCard.classList.remove("happy", "hurt");
+        playerStatusEl.textContent = gameStarted ? "Exploring" : "Ready";
+      }, 650);
+    }
+  }
+
+  function updateFocusBar() {
+    const ratio = Math.max(25, Math.round(100 - Math.max(0, moves - totalPairs) * 6));
+    hpFillEl.style.width = `${Math.min(100, ratio)}%`;
   }
 
   function shuffle(array) {
@@ -106,7 +134,7 @@
   }
 
   function getBestKey() {
-    return `tile_memory_best_${difficultyEl.value}`;
+    return `dungeon_memory_best_${difficultyEl.value}`;
   }
 
   function loadBestScore() {
@@ -166,6 +194,7 @@
     movesEl.textContent = String(moves);
     timerEl.textContent = formatTime(secondsElapsed);
     pairsEl.textContent = `${matchedPairs} / ${totalPairs}`;
+    updateFocusBar();
   }
 
   function getStarRating(currentMoves, pairs) {
@@ -180,11 +209,11 @@
     btn.className = "tile";
     btn.dataset.symbol = symbol;
     btn.dataset.index = String(index);
-    btn.setAttribute("aria-label", `Hidden tile ${index + 1}`);
+    btn.setAttribute("aria-label", `Carved tile ${index + 1}`);
     btn.setAttribute("role", "gridcell");
 
     btn.innerHTML = `
-      <span class="tile-face tile-back" aria-hidden="true">?</span>
+      <span class="tile-face tile-back" aria-hidden="true">✦</span>
       <span class="tile-face tile-front" aria-hidden="true">${symbol}</span>
     `;
 
@@ -193,6 +222,7 @@
   }
 
   function handleTileClick(tile) {
+    if (!isUnlocked) return;
     if (lockBoard) return;
     if (tile === firstTile) return;
     if (tile.classList.contains("matched")) return;
@@ -200,10 +230,11 @@
     if (!gameStarted) {
       gameStarted = true;
       startTimer();
+      setPlayerMood("neutral", "Exploring");
     }
 
     tile.classList.add("flipped");
-    tile.setAttribute("aria-label", `Tile ${tile.dataset.symbol}`);
+    tile.setAttribute("aria-label", `Relic ${tile.dataset.symbol}`);
     soundFlip();
 
     if (!firstTile) {
@@ -230,6 +261,7 @@
 
       matchedPairs += 1;
       soundMatch();
+      setPlayerMood("happy", "Matched!");
       updateStats();
       resetTurn();
 
@@ -243,6 +275,7 @@
     const a = firstTile;
     const b = secondTile;
     soundMismatch();
+    setPlayerMood("hurt", "Missed!");
 
     setTimeout(() => {
       a.classList.add("mismatch");
@@ -252,8 +285,8 @@
     setTimeout(() => {
       a.classList.remove("flipped", "mismatch");
       b.classList.remove("flipped", "mismatch");
-      a.setAttribute("aria-label", `Hidden tile ${Number(a.dataset.index) + 1}`);
-      b.setAttribute("aria-label", `Hidden tile ${Number(b.dataset.index) + 1}`);
+      a.setAttribute("aria-label", `Carved tile ${Number(a.dataset.index) + 1}`);
+      b.setAttribute("aria-label", `Carved tile ${Number(b.dataset.index) + 1}`);
       resetTurn();
     }, 780);
   }
@@ -267,14 +300,15 @@
   function handleWin() {
     stopTimer();
     soundWin();
+    playerStatusEl.textContent = "Victorious!";
     const isNewBest = saveBestScore(moves, secondsElapsed);
 
     finalMovesEl.textContent = String(moves);
     finalTimeEl.textContent = formatTime(secondsElapsed);
     finalRatingEl.textContent = getStarRating(moves, totalPairs);
     winMessageEl.textContent = isNewBest
-      ? "New best score for this difficulty!"
-      : "Awesome focus — want to beat your best?";
+      ? "A new dungeon record has been carved in stone!"
+      : "The chamber opens — dare to beat your best run?";
 
     winModal.classList.remove("hidden");
     launchConfetti();
@@ -284,9 +318,9 @@
     if (confettiFrameId) cancelAnimationFrame(confettiFrameId);
     const width = (confettiCanvas.width = window.innerWidth);
     const height = (confettiCanvas.height = window.innerHeight);
-    const colors = ["#6366f1", "#10b981", "#f59e0b", "#f43f5e", "#38bdf8", "#a78bfa"];
+    const colors = ["#f5b942", "#ffd97d", "#ff6b2b", "#34d399", "#a78bfa"];
 
-    const pieces = Array.from({ length: 120 }, () => ({
+    const pieces = Array.from({ length: 110 }, () => ({
       x: width / 2 + (Math.random() - 0.5) * 180,
       y: height * 0.35,
       vx: (Math.random() - 0.5) * 11,
@@ -339,7 +373,7 @@
     confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
   }
 
-  function initGame() {
+  function buildBoard() {
     stopTimer();
     clearConfetti();
     winModal.classList.add("hidden");
@@ -355,8 +389,8 @@
     boardEl.className = `board ${config.className}`;
     boardEl.innerHTML = "";
 
-    const selectedSymbols = shuffle(SYMBOLS).slice(0, totalPairs);
-    const deck = shuffle([...selectedSymbols, ...selectedSymbols]);
+    const selectedRelics = shuffle(RELICS).slice(0, totalPairs);
+    const deck = shuffle([...selectedRelics, ...selectedRelics]);
 
     const fragment = document.createDocumentFragment();
     deck.forEach((symbol, index) => {
@@ -364,13 +398,29 @@
     });
     boardEl.appendChild(fragment);
 
+    setPlayerMood("neutral", isUnlocked ? "Exploring" : "Ready");
     updateStats();
     loadBestScore();
   }
 
-  difficultyEl.addEventListener("change", initGame);
-  restartBtn.addEventListener("click", initGame);
-  playAgainBtn.addEventListener("click", initGame);
+  function startGame() {
+    ensureAudio();
+    isUnlocked = true;
+    startOverlay.classList.add("hidden");
+    buildBoard();
+    soundFlip();
+  }
+
+  function resetToStart() {
+    isUnlocked = false;
+    startOverlay.classList.remove("hidden");
+    buildBoard();
+  }
+
+  startBtn.addEventListener("click", startGame);
+  difficultyEl.addEventListener("change", buildBoard);
+  restartBtn.addEventListener("click", resetToStart);
+  playAgainBtn.addEventListener("click", startGame);
 
   soundToggleBtn.addEventListener("click", () => {
     soundEnabled = !soundEnabled;
@@ -384,5 +434,6 @@
     }
   });
 
-  initGame();
+  // Render the dungeon grid behind the start overlay immediately
+  buildBoard();
 })();

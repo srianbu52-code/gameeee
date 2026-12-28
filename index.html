@@ -3,73 +3,117 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tile Memory — 2D Puzzle Game</title>
+  <title>Dungeon Memory — Tile Puzzle</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <canvas id="confetti-canvas" aria-hidden="true"></canvas>
 
-  <main class="app">
-    <header class="header">
-      <div class="brand">
-        <span class="logo" aria-hidden="true">🧩</span>
-        <div>
-          <h1>Tile Memory</h1>
-          <p class="subtitle">Flip cards and match all pairs</p>
+  <main class="dungeon-shell">
+    <!-- Ambient torches -->
+    <div class="torch torch-left" aria-hidden="true">
+      <div class="flame"></div>
+      <div class="sconce"></div>
+    </div>
+    <div class="torch torch-right" aria-hidden="true">
+      <div class="flame"></div>
+      <div class="sconce"></div>
+    </div>
+
+    <div class="app">
+      <header class="header">
+        <div class="brand">
+          <div class="crest" aria-hidden="true">🛡️</div>
+          <div>
+            <h1>Dungeon Memory</h1>
+            <p class="subtitle">Match ancient relics to unlock the chamber</p>
+          </div>
         </div>
-      </div>
 
-      <div class="controls">
-        <label class="sr-only" for="difficulty">Difficulty</label>
-        <select id="difficulty" class="select" aria-label="Select difficulty">
-          <option value="easy">Easy (4×3)</option>
-          <option value="medium" selected>Medium (4×4)</option>
-          <option value="hard">Hard (6×4)</option>
-        </select>
+        <div class="controls">
+          <label class="sr-only" for="difficulty">Difficulty</label>
+          <select id="difficulty" class="select" aria-label="Select difficulty">
+            <option value="easy">Crypt (4×3)</option>
+            <option value="medium" selected>Catacombs (4×4)</option>
+            <option value="hard">Vault (6×4)</option>
+          </select>
 
-        <button id="sound-toggle" class="btn btn-icon" type="button" aria-pressed="true" title="Toggle sound">
-          🔊
-        </button>
+          <button id="sound-toggle" class="btn btn-icon" type="button" aria-pressed="true" title="Toggle sound">
+            🔊
+          </button>
 
-        <button id="restart-btn" class="btn btn-primary" type="button">
-          New Game
-        </button>
-      </div>
-    </header>
+          <button id="restart-btn" class="btn btn-secondary" type="button">
+            Reset
+          </button>
+        </div>
+      </header>
 
-    <section class="stats" aria-label="Game statistics">
-      <div class="stat-card">
-        <span class="stat-label">Moves</span>
-        <span id="moves" class="stat-value">0</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">Time</span>
-        <span id="timer" class="stat-value">00:00</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">Pairs</span>
-        <span id="pairs" class="stat-value">0 / 8</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">Best</span>
-        <span id="best" class="stat-value">—</span>
-      </div>
-    </section>
+      <!-- Player & Stats Bar -->
+      <section class="hud" aria-label="Player status and game statistics">
+        <div class="player-card" id="player-card">
+          <div class="player-avatar" id="player-avatar" aria-hidden="true">🧙‍♂️</div>
+          <div class="player-info">
+            <div class="player-top">
+              <span class="player-name">Kael the Seeker</span>
+              <span class="player-badge" id="player-status">Ready</span>
+            </div>
+            <div class="hp-bar" aria-label="Player focus">
+              <div class="hp-fill" id="hp-fill" style="width: 100%;"></div>
+            </div>
+          </div>
+        </div>
 
-    <section class="board-wrapper" aria-label="Memory game board">
-      <div id="board" class="board grid-medium" role="grid"></div>
-    </section>
+        <div class="stats">
+          <div class="stat-card">
+            <span class="stat-label">Moves</span>
+            <span id="moves" class="stat-value">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Time</span>
+            <span id="timer" class="stat-value">00:00</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Relics</span>
+            <span id="pairs" class="stat-value">0 / 8</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Best</span>
+            <span id="best" class="stat-value">—</span>
+          </div>
+        </div>
+      </section>
 
-    <footer class="footer">
-      <p>Tip: Click a tile or press <kbd>Enter</kbd> / <kbd>Space</kbd> when focused to flip it.</p>
-    </footer>
+      <!-- Dungeon Tile Grid -->
+      <section class="chamber" aria-label="Dungeon tile grid">
+        <div id="board" class="board grid-medium" role="grid"></div>
+
+        <!-- Start Screen Overlay -->
+        <div id="start-overlay" class="start-overlay">
+          <div class="start-card">
+            <div class="start-player" aria-hidden="true">🧙‍♂️</div>
+            <h2>Enter the Dungeon</h2>
+            <p class="start-desc">
+              Flip the carved stone tiles and pair every ancient relic before your torchlight fades.
+            </p>
+            <button id="start-btn" class="btn btn-primary btn-lg start-btn" type="button">
+              ⚔️ Start Game
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <p>Click a rune tile or press <kbd>Enter</kbd> / <kbd>Space</kbd> when focused to reveal it.</p>
+      </footer>
+    </div>
   </main>
 
+  <!-- Victory Modal -->
   <div id="win-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="win-title">
     <div class="modal-card">
-      <div class="modal-emoji" aria-hidden="true">🎉</div>
-      <h2 id="win-title">You Matched Them All!</h2>
-      <p id="win-message" class="modal-subtitle">Great memory!</p>
+      <div class="modal-emoji" aria-hidden="true">👑</div>
+      <h2 id="win-title">Chamber Cleared!</h2>
+      <p id="win-message" class="modal-subtitle">The relics glow with power.</p>
 
       <div class="modal-stats">
         <div>
@@ -87,7 +131,7 @@
       </div>
 
       <button id="play-again-btn" class="btn btn-primary btn-lg" type="button">
-        Play Again
+        ⚔️ Play Again
       </button>
     </div>
   </div>
